@@ -1,0 +1,6 @@
+dist/
+v*/
+src/preview*.png
+config.json
+*.user
+*.pdb
