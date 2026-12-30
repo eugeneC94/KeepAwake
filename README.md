@@ -1,39 +1,39 @@
-# KeepAwake
+# KeepAwake v1.1.0
 
-[Download KeepAwake.exe](https://github.com/eugeneC94/KeepAwake/releases/download/v1.0.1/KeepAwake.exe) · [Release notes](https://github.com/eugeneC94/KeepAwake/releases/tag/v1.0.1)
+[下載 KeepAwake.exe](https://github.com/eugeneC94/KeepAwake/releases/download/v1.1.0/KeepAwake.exe) · [Release notes](https://github.com/eugeneC94/KeepAwake/releases/tag/v1.1.0) · Windows x64 · Rust + Win32 + GDI+
 
-A small offline Windows utility for keeping a local session active during presentations and other attended tasks. Built with C# and Windows Forms. No installer, administrator privileges, or third-party packages required.
+## 使用方式
 
-![KeepAwake in English](docs/main.png)
-![Settings in dark mode](docs/settings.png)
+把 KeepAwake.exe 放在固定位置，直接開啟即可。調整間隔（5~3600s）、按鍵或滑鼠後按「開始執行」。首次輸入會等待完整間隔，之後顯示上次送出時間。按「測試一次」會立即送出輸入。自訂按鍵時可按 Esc 取消。
+
+- 開機後自動啟動：在目前使用者登入 Windows 時開啟程式，不會自動開始送出輸入。要移動或刪除程式，請先取消勾選。在新位置可重新勾選。
+- **關閉視窗時縮至系統匣**：勾選後，按「×」隱藏至通知區，執行中的工作會繼續。點圖示可還原，右鍵選「結束」可完全退出。未勾選時「×」直接結束程式。
+- **最小化（－）**：一律縮至 Windows 工作列，點工作列的 KeepAwake 圖示即可還原。
+- 兩項均預設關閉。其他偏好沿用 Rust 試用版的設定檔。原 C# 的 JSON 檔不會被改動或自動匯入。
+
+請先確認前景視窗可以接收所選按鍵，僅在獲准的裝置與場合使用。離開裝置時請自行鎖定螢幕。
+
+![Main window](docs/main.png)
+![Settings](docs/settings.png)
 
 ## Getting started
 
-On Windows 10 or 11 with .NET Framework 4.8, build the project and open `v1.0.1\KeepAwake.exe`. The executable contains its own icons and can be moved on its own.
-
-1. Set an interval from 5 to 3,600 seconds. The default is 30 seconds.
-2. Choose a key, mouse movement, or both. Press Esc to cancel custom key selection.
-3. Select **Test once** to send input immediately. **Start** waits one full interval before the first action. Use **Stop** to change input options.
-4. Click a dropdown again to close it without changing your selection. Open **Settings** in the upper-right corner to choose English, Traditional Chinese, Simplified Chinese, Japanese, or Korean and a light, dark, or system theme.
-
-Input goes to the foreground application. A custom key can trigger a shortcut or submit a form. Choose an unused key such as F15 and test in a safe window. Use only where authorized, respect device policies, and lock your computer when leaving it unattended. Successful input delivery does not guarantee that Windows will stay unlocked.
+Open KeepAwake.exe on Windows x64. Choose a key, mouse motion or both, then press Start. The first action follows one full interval. Test once sends immediately. Esc cancels key capture. Settings offers five languages, three themes, optional launch at Windows sign-in and optional **Close to system tray**. Minimize (–) always keeps the window on the taskbar. Close (×) exits by default. With the option enabled, Close hides the window in the notification area and leaves ongoing actions running. Click the tray icon to restore or right-click it and choose Exit to quit. Startup launches the window with input stopped.
 
 ## Build and test
 
-Run these commands from the project root in Windows PowerShell. The scripts use the 64-bit .NET Framework compiler included with Windows.
+Use PowerShell 7 and the x86_64-pc-windows-gnu Rust toolchain (tested with rustc 1.101.0, including rust-mingw and the bundled lld-link). No third-party crates are needed.
 
 ~~~powershell
-
-.\src\build.ps1
-.\src\test.ps1
+./src/build.ps1
+./src/test.ps1
+./src/smoke.ps1
+./src/ui-test.ps1
+./src/startup-test.ps1
 ~~~
 
-The build embeds the supplied monitor icon. The test script substitutes an in-memory input recorder and a temporary preferences directory. It checks key sequences, mouse movement, language and theme changes, and settings recovery without sending actual input.
+The release binary is built at `v1.1.0/KeepAwake.exe`. The earlier C# sources remain available through `src/build-csharp.ps1` and `src/test-csharp.ps1`.
 
-## Privacy
+The build embeds the original icon, logo and version resources. The first two tests replace SendInput with a recorder. The UI test requires a desktop, opens a test window and uses temporary preferences. The startup test redirects the registry code to a unique temporary key outside the Windows startup list.
 
-Preferences are saved on close to `%LOCALAPPDATA%\KeepAwake\config.json`. There is no telemetry, update service, or network client. See [Security](SECURITY.md) for details.
-
-## License
-
-[MIT](LICENSE) © 2026 eugeneC94.
+See [Changelog](CHANGELOG.md), [Security](SECURITY.md) and [MIT license](LICENSE).

@@ -1,9 +1,9 @@
 # Security and privacy
 
-KeepAwake runs with the current user’s permissions. Native calls are limited to SendInput and MapVirtualKeyW. The app listens for a custom key in its own window only during key selection. It does not record typing history, contact a server, upload preferences, or check for updates. System.Web.Extensions is used for local JSON serialization.
+KeepAwake runs as the current user. It simulates keyboard and mouse activity using Windows SendInput. Custom key selection is limited to the app while key capture is active. The program does not collect typing history, connect to a network or request administrator privileges.
 
-Settings are stored in the current user’s local application data directory. KeepAwake rejects non-fixed drives and reparse points on the settings path and limits JSON size and nesting. Malformed preferences fall back to defaults. Other programs running as the same user can still modify these preferences. Check the selected input before starting.
+The Rust app stores local options in `%LOCALAPPDATA%\KeepAwakeRust\options.txt`. It checks the local drive and rejects reparse points along the settings path. Input is limited to 4096 bytes. Other applications running as the same user may change preferences. Verify the selected action before starting.
 
-Simulated keystrokes can trigger actions in other applications. Use only on devices where you have permission. This utility cannot override all desktop policies and should never be relied on to secure an unattended session.
+Launch at sign-in is opt-in and writes the quoted executable path to the KeepAwakeRust value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Uncheck it before moving or deleting the executable. To remove a stale entry, use Windows startup management or remove only this value. Launching does not start simulated input. Close to system tray is independent. Minimizing to the taskbar or hiding in the tray does not stop ongoing actions. Select Stop or exit the program to stop sending input.
 
-When reporting an issue, omit personal paths, credentials, and private settings.
+Inputs may trigger shortcuts or submit data in foreground applications. Respect device policies, use only on authorized devices, and lock your session before leaving it unattended. This utility cannot guarantee an unlocked session.
