@@ -6,6 +6,22 @@ using Microsoft.Win32;
 
 class SoftButton:Button {
     public bool Pill;
+    public bool ShowGear;
+    // Draw eight symmetric teeth and a circular hub at the current button scale.
+    static void DrawGear(Graphics g,float cx,float cy,float size,Color color){
+        var points=new PointF[32];
+        for(int i=0;i<32;i++){
+            double a=(i-1.5)*Math.PI/16;
+            float r=size*((i%4==1||i%4==2)?.46f:.35f);
+            points[i]=new PointF(cx+r*(float)Math.Cos(a),cy+r*(float)Math.Sin(a));
+        }
+        using(var pen=new Pen(color,size*.078f)){
+            pen.LineJoin=LineJoin.Round;
+            g.DrawPolygon(pen,points);
+            float r=size*.155f;
+            g.DrawEllipse(pen,cx-r,cy-r,2*r,2*r);
+        }
+    }
     bool down,hover;
     protected override void OnMouseDown(MouseEventArgs e){down=true;base.OnMouseDown(e);Invalidate();}
     protected override void OnMouseUp(MouseEventArgs e){down=false;base.OnMouseUp(e);Invalidate();}
@@ -27,15 +43,25 @@ class SoftButton:Button {
             shape.CloseFigure();
             using(var brush=new SolidBrush(Enabled?bg:Color.FromArgb(90,BackColor))) g.FillPath(brush,shape);
         }
-        TextRenderer.DrawText(g,Text,Font,ClientRectangle,Enabled?ForeColor:Parent.ForeColor,
-            TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+        var color=Enabled?ForeColor:Color.Silver;
+        var bounds=ClientRectangle;
+        var flags=TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine;
+        if(ShowGear){
+            flags|=TextFormatFlags.NoPadding;
+            int size=(int)Math.Round(Height*.45),gap=Height/5;
+            int width=TextRenderer.MeasureText(g,Text,Font,Size.Empty,flags).Width;
+            int left=(Width-size-gap-width)/2;
+            DrawGear(g,left+size/2f,Height/2f,size,color);
+            bounds=new Rectangle(left+size+gap-2,0,width+4,Height);
+        }
+        TextRenderer.DrawText(g,Text,Font,bounds,color,flags);
         if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-14,-7),ForeColor,bg);
     }
 }
 
 partial class AwakeForm {
     Label intervalTitle,range,unit,hint,languageTitle,themeTitle;
-    Panel preferences;
+    Panel preferences,head; Button closeSettings;
     PaletteMenu language,theme;
     Button settings;
     readonly Timer monitor=new Timer{Interval=2000};
@@ -48,14 +74,18 @@ partial class AwakeForm {
     }
     void SetupPreferences(){
         preferences=Place(this,new Panel{Visible=false},20,126,424,266);
-        settings=ActionButton(this,"",154,410,120,48);
+        settings=ActionButton(head,"",326,17,118,44);
+        ((SoftButton)settings).ShowGear=true;
+        closeSettings=ActionButton(preferences,"×",365,5,46,44);
+        closeSettings.Font=new Font("Segoe UI",17);
+        closeSettings.Click+=delegate{settings.PerformClick();settings.Focus();};
         settings.Click+=delegate{
             bool open=!preferences.Visible;
             options.Visible=!open; preferences.Visible=open;
             if(open)preferences.BringToFront();
             UpdateSettingsTitle();
         };
-        languageTitle=Caption(preferences,"",24,14,364,32,Ink,11,true);
+        languageTitle=Caption(preferences,"",24,14,316,32,Ink,11,true);
         language=CreateMenu(55);
         themeTitle=Caption(preferences,"",24,132,364,32,Ink,11,true);
         theme=CreateMenu(173);
@@ -75,7 +105,10 @@ partial class AwakeForm {
         Translate();
     }
     void UpdateSettingsTitle(){
-        settings.Text=preferences.Visible?L("返回","返回","Back","戻る","뒤로"):L("設定","设置","Settings","設定","설정");
+        settings.Text=L("設定","设置","Settings","設定","설정");
+        settings.ForeColor=Color.White;
+        settings.BackColor=Color.FromArgb(52,70,89);
+        closeSettings.AccessibleName=L("關閉設定","关闭设置","Close settings","設定を閉じる","설정 닫기");
     }
     void Translate(){
         UpdateSettingsTitle();
@@ -119,8 +152,8 @@ partial class AwakeForm {
             c.ForeColor=ForeColor;
 
         }
-        settings.BackColor=test.BackColor=capture.BackColor=dark?Color.FromArgb(33,77,83):Color.FromArgb(215,240,237);
-        settings.ForeColor=test.ForeColor=capture.ForeColor=dark?Color.Aquamarine:Color.FromArgb(0,95,90);
+        closeSettings.BackColor=test.BackColor=capture.BackColor=dark?Color.FromArgb(33,77,83):Color.FromArgb(215,240,237);
+        closeSettings.ForeColor=test.ForeColor=capture.ForeColor=dark?Color.Aquamarine:Color.FromArgb(0,95,90);
         Invalidate(true);
     }
 }
@@ -158,20 +191,47 @@ class PaletteMenu:Button {
         }
         return base.ProcessCmdKey(ref msg,keys);
     }
+    ContextMenuStrip current;
+    bool closingClick;
+
+    // WinForms dismisses a popup on mouse-down, before Button raises Click on mouse-up.
+    // Consume only the click that closed this trigger, never the next keyboard action.
+    protected override void OnMouseUp(MouseEventArgs e){
+        try {base.OnMouseUp(e);}
+        finally {closingClick=false;}
+    }
     protected override void OnClick(EventArgs e){
+        bool dismiss=closingClick && e is MouseEventArgs;
+        closingClick=false;
+        if(dismiss)return;
+        if(current!=null){current.Close();return;}
         base.OnClick(e);
+        var popup=CreatePopup();
+        current=popup;
+        popup.Closed+=delegate(object sender,ToolStripDropDownClosedEventArgs args){
+            current=null;
+            closingClick=args.CloseReason==ToolStripDropDownCloseReason.AppClicked
+                && ClientRectangle.Contains(PointToClient(Control.MousePosition))
+                && (Control.MouseButtons & MouseButtons.Left)!=0;
+            if(IsHandleCreated&&!IsDisposed)BeginInvoke(new Action(popup.Dispose));
+            else popup.Dispose();
+        };
+        popup.Show(this,new Point(0,Height+3));
+    }
+    // Match the actual trigger width after Windows has applied DPI scaling.
+    ContextMenuStrip CreatePopup(){
         var popup=new ContextMenuStrip{Font=Font,BackColor=BackColor,ForeColor=ForeColor,
+            MinimumSize=new Size(Width,0),MaximumSize=new Size(Width,0),Padding=new Padding(1),
             ShowImageMargin=false,ShowCheckMargin=false,Renderer=new MenuColors()};
         for(int j=0;j<Items.Count;j++){
             int choice=j;
             var item=new ToolStripMenuItem((choice==index?"✓   ":"     ")+Items[j]){
-                AutoSize=false,Width=Width-2,Height=Height,ForeColor=ForeColor,BackColor=BackColor,
+                AutoSize=false,Margin=Padding.Empty,Width=Width-2,Height=Height,ForeColor=ForeColor,BackColor=BackColor,
                 TextAlign=ContentAlignment.MiddleLeft};
             item.Click+=delegate{SelectedIndex=choice;};
             popup.Items.Add(item);
         }
-        popup.Closed+=delegate{BeginInvoke(new Action(popup.Dispose));};
-        popup.Show(this,new Point(0,Height+3));
+        return popup;
     }
     protected override void OnPaint(PaintEventArgs e){
         Graphics g=e.Graphics;

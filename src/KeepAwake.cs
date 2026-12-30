@@ -6,9 +6,9 @@ using System.Diagnostics;
 using System;
 using System.Runtime.InteropServices;
 
-[assembly:System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.1.0.0")]
-[assembly:System.Reflection.AssemblyInformationalVersion("1.1.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.1.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.0.1.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("1.0.1")]
 [assembly:System.Reflection.AssemblyProduct("KeepAwake")]
 
 public static class KeepAwakeNative
@@ -182,14 +182,14 @@ partial class AwakeForm : Form {
         ClientSize=new Size(464,480); FormBorderStyle=FormBorderStyle.FixedSingle;
         MaximizeBox=false; StartPosition=FormStartPosition.CenterScreen;
         BackColor=Color.FromArgb(240,245,248); ForeColor=Ink;
-        var head=Place(this,new Panel{BackColor=Ink},0,0,464,110);
+        head=Place(this,new Panel{BackColor=Ink},0,0,464,110);
         stream.Position=0;
         Place(head,new PictureBox{Image=Image.FromStream(typeof(AwakeForm).Assembly.GetManifestResourceStream("logo.png")),SizeMode=PictureBoxSizeMode.Zoom},12,4,72,70);
         Caption(head,"KeepAwake",85,18,166,44,Color.White,18,true);
-        Caption(head,"v"+typeof(AwakeForm).Assembly.GetName().Version.ToString(3),251,23,84,36,Color.LightGray,9);
-        
-        state=Caption(head,"●  已停止",343,23,116,36,Color.LightGray,10,true);
-        detail=Caption(head,"選好模擬方式後，按下「開始執行」。",22,70,428,30,Color.FromArgb(202,220,233));
+        Caption(head,"v"+typeof(AwakeForm).Assembly.GetName().Version.ToString(3),251,23,62,36,Color.LightGray,9);
+
+        state=Caption(head,"●  已停止",22,70,114,30,Color.LightGray,10,true);
+        detail=Caption(head,"選好模擬方式後，按下「開始執行」。",134,70,324,30,Color.FromArgb(202,220,233),9);
         options=Place(this,new Panel{BackColor=Color.White},20,126,424,266);
         intervalTitle=Caption(options,"執行間隔",16,10,120,32,Ink,11,true);
         range=Caption(options,"5 至 3,600 秒",17,40,180,24,Muted,9);
@@ -207,8 +207,8 @@ partial class AwakeForm : Form {
         level=Place(options,new PaletteMenu(),244,198,164,44);
         level.Items.AddRange(new[]{"弱","中","強"});
         level.SelectedIndex=Math.Max(0,level.Items.IndexOf(cfg.JiggleLevel??"弱"));
-        test=ActionButton(this,"測試一次",20,410,126,48);
-        start=ActionButton(this,"開始執行",282,410,162,48,true);
+        test=ActionButton(this,"測試一次",20,410,158,48);
+        start=ActionButton(this,"開始執行",192,410,252,48,true);
         SetupPreferences();
         keyboard.CheckedChanged+=delegate{ RefreshControls(); };
         mouse.CheckedChanged+=delegate{ RefreshControls(); };

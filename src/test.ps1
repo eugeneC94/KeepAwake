@@ -40,6 +40,21 @@ partial class AwakeForm {
                 f.language.SelectedIndex=i;f.theme.SelectedIndex=j;
                 Check(f.cfg.VkCode==65 && f.cfg.Theme==j && f.cfg.Language==i);
             }
+            foreach(var control in new[]{f.key,f.language,f.level,f.theme}){
+                var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+                var type=control.GetType();
+                using(var popup=(ContextMenuStrip)type.GetMethod("CreatePopup",flags).Invoke(control,null)){
+                    popup.Size=popup.GetPreferredSize(System.Drawing.Size.Empty);
+                    popup.PerformLayout();
+                    Check(popup.Width==control.Width);
+                }
+                int previous=control.SelectedIndex;
+                var pending=type.GetField("closingClick",flags);
+                pending.SetValue(control,true);
+                type.GetMethod("OnClick",flags).Invoke(control,new object[]{new MouseEventArgs(MouseButtons.Left,1,5,5,0)});
+                Check(!(bool)pending.GetValue(control) && type.GetField("current",flags).GetValue(control)==null);
+                Check(control.SelectedIndex==previous);
+            }
             f.seconds.Value=5; f.seconds.Value=3600;
             f.OnFormClosing(new FormClosingEventArgs(CloseReason.UserClosing,false));
         }
